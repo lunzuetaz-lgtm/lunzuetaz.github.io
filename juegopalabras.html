@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juego de Ortografía: p, b, v, h, y, ll</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pop {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop { animation: pop 0.25s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 text-slate-800">
+  <div class="max-w-4xl mx-auto px-4 py-6">
+    <header class="mb-6">
+      <h1 class="text-3xl sm:text-4xl font-extrabold">🎯 Juego de Ortografía</h1>
+      <p class="text-lg text-slate-600 mt-2">Practica palabras con <strong>p, b, v, h, y, ll</strong></p>
+    </header>
+
+    <main class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
+      <!-- Pantalla inicio -->
+      <section id="startScreen" class="space-y-5">
+        <p class="text-lg leading-relaxed">
+          Elige la letra correcta para completar cada palabra.
+          Fíjate también en el <strong>emoji pista</strong>. ¡A jugar! 🚀
+        </p>
+        <ul class="list-disc ml-6 text-slate-700">
+          <li>Palabras con <strong>p</strong>, <strong>b</strong>, <strong>v</strong>, <strong>h</strong>, <strong>y</strong> y <strong>ll</strong></li>
+          <li>Emoji de ayuda en cada palabra 🧩</li>
+          <li>Feedback inmediato ✅❌</li>
+          <li>Puntuación final 🏆</li>
+        </ul>
+        <button id="btnStart" class="px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition">
+          Empezar juego
+        </button>
+      </section>
+
+      <!-- HUD -->
+      <section id="hud" class="hidden mt-2 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-50 rounded-2xl p-4 border">
+          <div class="text-sm text-slate-500">Puntuación</div>
+          <div id="score" class="text-2xl font-bold">0</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-4 border">
+          <div class="text-sm text-slate-500">Pregunta</div>
+          <div id="progressText" class="text-2xl font-bold">1 / 10</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-4 border">
+          <div class="text-sm text-slate-500">Aciertos</div>
+          <div id="hits" class="text-2xl font-bold">0</div>
+        </div>
+      </section>
+
+      <!-- Juego -->
+      <section id="gameScreen" class="hidden">
+        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-3xl p-6">
+          <p class="text-sm uppercase tracking-wider text-slate-500 font-semibold mb-3">Completa la palabra</p>
+
+          <div class="flex items-center gap-4 mb-4">
+            <div id="emojiHint" class="text-5xl sm:text-6xl bg-white border border-slate-200 rounded-2xl w-20 h-20 flex items-center justify-center shadow-sm">
+              ❓
+            </div>
+            <div>
+              <div class="text-sm text-slate-500">Pista visual</div>
+              <div class="text-slate-700 font-medium">Mira el emoji y completa la palabra</div>
+            </div>
+          </div>
+
+          <div id="wordPrompt" class="text-3xl sm:text-4xl font-extrabold mb-6 tracking-wide">_</div>
+
+          <div id="options" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+          <div id="feedback" class="hidden mt-5"></div>
+        </div>
+      </section>
+
+      <!-- Resultado -->
+      <section id="endScreen" class="hidden text-center space-y-5">
+        <h2 class="text-3xl font-extrabold">🏁 Fin del juego</h2>
+        <p class="text-xl">Tu puntuación final es: <span id="finalScore" class="font-bold">0</span></p>
+        <p class="text-lg">Aciertos: <span id="finalHits" class="font-bold">0</span></p>
+        <p id="finalMessage" class="text-slate-600 text-lg"></p>
+        <button id="btnRestart" class="px-5 py-3 rounded-2xl bg-pink-600 text-white font-bold hover:bg-pink-700 transition">
+          Jugar otra vez
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const WORDS = [
+      { text: "_elota", answer: "p", options: ["p", "b", "v"], emoji: "🏀", solution: "pelota" },
+      { text: "_arco", answer: "b", options: ["v", "b", "p"], emoji: "🚢", solution: "barco" },
+      { text: "_aca", answer: "v", options: ["b", "v", "p"], emoji: "🐄", solution: "vaca" },
+      { text: "_ielo", answer: "h", options: ["h", "y", "ll"], emoji: "🧊", solution: "hielo" },
+      { text: "_ave", answer: "ll", options: ["y", "ll", "h"], emoji: "🔑", solution: "llave" },
+      { text: "_ema", answer: "y", options: ["ll", "y", "h"], emoji: "🥚", solution: "yema" },
+      { text: "cam_ana", answer: "p", options: ["p", "b", "v"], emoji: "🔔", solution: "campana" },
+      { text: "_iblioteca", answer: "b", options: ["b", "v", "p"], emoji: "📚", solution: "biblioteca" },
+      { text: "_entana", answer: "v", options: ["b", "v", "p"], emoji: "🪟", solution: "ventana" },
+      { text: "_uevo", answer: "h", options: ["h", "y", "ll"], emoji: "🥚", solution: "huevo" },
+      { text: "ca_le", answer: "ll", options: ["y", "ll", "h"], emoji: "🛣️", solution: "calle" },
+      { text: "_ogur", answer: "y", options: ["ll", "y", "h"], emoji: "🥣", solution: "yogur" },
+      { text: "_apel", answer: "p", options: ["p", "b", "v"], emoji: "📄", solution: "papel" },
+      { text: "_eso", answer: "b", options: ["v", "b", "p"], emoji: "😘", solution: "beso" },
+      { text: "_ida", answer: "v", options: ["b", "v", "p"], emoji: "🌱", solution: "vida" },
+      { text: "_ora", answer: "h", options: ["h", "ll", "y"], emoji: "⏰", solution: "hora" },
+      { text: "po_o", answer: "ll", options: ["ll", "y", "h"], emoji: "🐥", solution: "pollo" },
+      { text: "_ate", answer: "y", options: ["ll", "y", "h"], emoji: "🛥️", solution: "yate" }
+    ];
+
+    let gameWords = [];
+    let currentIndex = 0;
+    let score = 0;
+    let hits = 0;
+    let locked = false;
+
+    const startScreen = document.getElementById("startScreen");
+    const hud = document.getElementById("hud");
+    const gameScreen = document.getElementById("gameScreen");
+    const endScreen = document.getElementById("endScreen");
+
+    const wordPrompt = document.getElementById("wordPrompt");
+    const emojiHint = document.getElementById("emojiHint");
+    const optionsDiv = document.getElementById("options");
+    const feedback = document.getElementById("feedback");
+
+    const scoreEl = document.getElementById("score");
+    const progressText = document.getElementById("progressText");
+    const hitsEl = document.getElementById("hits");
+
+    const finalScore = document.getElementById("finalScore");
+    const finalHits = document.getElementById("finalHits");
+    const finalMessage = document.getElementById("finalMessage");
+
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+      gameWords = shuffle(WORDS).slice(0, 10);
+      currentIndex = 0;
+      score = 0;
+      hits = 0;
+      locked = false;
+
+      scoreEl.textContent = score;
+      hitsEl.textContent = hits;
+
+      startScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      hud.classList.remove("hidden");
+      gameScreen.classList.remove("hidden");
+
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false;
+      feedback.classList.add("hidden");
+      feedback.innerHTML = "";
+
+      const current = gameWords[currentIndex];
+      wordPrompt.textContent = current.text;
+      emojiHint.textContent = current.emoji;
+      progressText.textContent = `${currentIndex + 1} / ${gameWords.length}`;
+
+      optionsDiv.innerHTML = "";
+
+      shuffle(current.options).forEach(option => {
+        const btn = document.createElement("button");
+        btn.className = "px-4 py-4 rounded-2xl border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 font-bold text-xl transition";
+        btn.textContent = option;
+        btn.addEventListener("click", () => checkAnswer(option, btn));
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(option, btn) {
+      if (locked) return;
+      locked = true;
+
+      const current = gameWords[currentIndex];
+      const buttons = optionsDiv.querySelectorAll("button");
+
+      buttons.forEach(b => b.disabled = true);
+
+      if (option === current.answer) {
+        score += 10;
+        hits += 1;
+        scoreEl.textContent = score;
+        hitsEl.textContent = hits;
+
+        btn.classList.add("bg-green-100", "border-green-500");
+        feedback.classList.remove("hidden");
+        feedback.innerHTML = `
+          <div class="pop rounded-2xl border border-green-200 bg-green-50 text-green-800 p-4">
+            ✅ ¡Muy bien! La palabra correcta es <strong>${current.solution}</strong>.
+          </div>
+        `;
+      } else {
+        btn.classList.add("bg-red-100", "border-red-500");
+
+        buttons.forEach(b => {
+          if (b.textContent === current.answer) {
+            b.classList.add("bg-green-100", "border-green-500");
+          }
+        });
+
+        feedback.classList.remove("hidden");
+        feedback.innerHTML = `
+          <div class="pop rounded-2xl border border-red-200 bg-red-50 text-red-800 p-4">
+            ❌ Ups... La palabra correcta es <strong>${current.solution}</strong>.
+          </div>
+        `;
+      }
+
+      setTimeout(() => {
+        currentIndex++;
+        if (currentIndex < gameWords.length) {
+          renderQuestion();
+        } else {
+          finishGame();
+        }
+      }, 1800);
+    }
+
+    function finishGame() {
+      gameScreen.classList.add("hidden");
+      hud.classList.add("hidden");
+      endScreen.classList.remove("hidden");
+
+      finalScore.textContent = score;
+      finalHits.textContent = hits;
+
+      if (hits === 10) {
+        finalMessage.textContent = "¡Increíble! Has hecho un pleno. 🌟";
+      } else if (hits >= 7) {
+        finalMessage.textContent = "¡Muy buen trabajo! Vas muy bien. 👏";
+      } else if (hits >= 5) {
+        finalMessage.textContent = "Bien hecho. Sigue practicando y subirás rápido. 💪";
+      } else {
+        finalMessage.textContent = "Ánimo, sigue jugando y cada vez te saldrá mejor. 🚀";
+      }
+    }
+
+    document.getElementById("btnStart").addEventListener("click", startGame);
+    document.getElementById("btnRestart").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
